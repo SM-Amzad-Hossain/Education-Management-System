@@ -59,6 +59,9 @@ export default function DashboardModule() {
   const bankBalance = totalDeposits - totalWithdrawals;
 
   const pendingAdmissions = db.onlineAdmissions.filter((a) => a.status === 'Pending Review').length;
+  const pendingRegRequests = (db.registrationRequests || []).filter(
+    (r) => r.status === 'Pending Approval'
+  ).length;
   const unpaidFees = db.studentFees.filter((f) => f.status === 'Unpaid');
 
   // Linked Student / Guardian view spotlight (STU-2026-001 Ariyan Hossain)
@@ -131,6 +134,32 @@ export default function DashboardModule() {
           )}
         </div>
       </div>
+
+      {/* Pending Account Registration Requests Alert for Admin / Super Admin */}
+      {(activeRole === 'Super Admin' || activeRole === 'Admin') && pendingRegRequests > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <UserCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-extrabold text-sm text-amber-950">
+                {pendingRegRequests} Account Registration Request{pendingRegRequests > 1 ? 's' : ''} Awaiting Admin Approval
+              </h2>
+              <p className="text-xs text-amber-800">
+                Review requested roles and click <strong>Approve &amp; Add</strong> to activate their ERP login accounts.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPortalModule('administration')}
+            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shrink-0 cursor-pointer"
+          >
+            Review &amp; Approve Requests →
+          </button>
+        </div>
+      )}
 
       {/* Student / Guardian Personalized Card when in Student or Guardian Role */}
       {(activeRole === 'Student' || activeRole === 'Guardian') && wardStudent && (

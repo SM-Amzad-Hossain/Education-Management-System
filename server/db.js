@@ -19,12 +19,20 @@ export function getDb() {
       const raw = fs.readFileSync(DB_FILE, 'utf-8');
       const parsed = JSON.parse(raw);
       const seed = createSeedData();
+      let dirty = false;
       if (!parsed.branches) {
         parsed.branches = seed.branches;
         parsed.branchTransfers = seed.branchTransfers;
         parsed.authorizations = seed.authorizations;
-        saveDb(parsed);
+        dirty = true;
       }
+      if (!parsed.registrationRequests) {
+        parsed.registrationRequests = seed.registrationRequests;
+        parsed.users = seed.users;
+        parsed.userGroups = seed.userGroups;
+        dirty = true;
+      }
+      if (dirty) saveDb(parsed);
       memoryDb = parsed;
       return memoryDb;
     } catch {

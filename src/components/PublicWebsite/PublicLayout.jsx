@@ -26,7 +26,7 @@ import ContactPageView from './ContactPageView';
 import DocsView from './DocsView';
 
 export default function PublicLayout() {
-  const { db, publicPage, setPublicPage, setSurfaceMode, t } = useApp();
+  const { db, authUser, setAuthTab, publicPage, setPublicPage, setSurfaceMode, t } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
@@ -101,15 +101,18 @@ export default function PublicLayout() {
               })}
             </nav>
 
-            {/* Portal Login CTA */}
+            {/* Portal Login / Register CTA */}
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setSurfaceMode('portal')}
+                onClick={() => {
+                  if (!authUser) setAuthTab('login');
+                  setSurfaceMode('portal');
+                }}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-ems-primary text-white text-sm font-semibold shadow-sm hover:bg-ems-primary-hover transition cursor-pointer"
               >
                 <LogIn className="w-4 h-4" />
-                <span>Open EMS Portal</span>
+                <span>{authUser ? `Open Portal (${authUser.group})` : 'Sign In / Register'}</span>
               </button>
               <button
                 type="button"

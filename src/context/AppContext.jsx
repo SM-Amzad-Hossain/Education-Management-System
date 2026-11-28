@@ -12,9 +12,16 @@ export function AppProvider({ children }) {
   const [surfaceMode, setSurfaceMode] = useState('website');
   const [publicPage, setPublicPage] = useState('home');
   const [portalModule, setPortalModule] = useState('dashboard');
+  const [authTab, setAuthTab] = useState('login');
 
-  // Active Role & User (Supports all 9 User Types!)
-  const [activeRole, setActiveRole] = useState('Super Admin');
+  // Authenticated Portal User (Roles are created by Super Admin; accounts require Admin approval)
+  const [authUser, setAuthUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ems_auth_user') || 'null');
+    } catch {
+      return null;
+    }
+  });
 
   // Active School Branch / Campus ('All' for Consolidated HQ, or specific Branch Name)
   const [activeBranch, setActiveBranch] = useState('All');
@@ -166,9 +173,99 @@ export function AppProvider({ children }) {
     return data;
   };
 
-  const activeUser =
-    db?.users?.find((u) => u.group === activeRole) ||
-    db?.users?.[0] || { fullName: 'Administrator', group: activeRole };
+  const activeRole = authUser?.group || null;
+  const activeUser = authUser;
+
+  const loginPortal = async (identifier, password) => {
+    const data = await apiPost('/api/auth/login', { identifier, password });
+    setAuthUser(data.user);
+    localStorage.setItem('ems_auth_user', JSON.stringify(data.user));
+    setDb((prev) => (prev ? { ...prev, users: data.users } : prev));
+    const auth = db?.authorizations?.[data.user.group] || { dashboard: true };
+    const startMod = auth.dashboard
+      ? 'dashboard'
+      : Object.keys(auth).find((k) => auth[k]) || 'dashboard';
+    setPortalModule(startMod);
+    setSurfaceMode('portal');
+    notify(`Signed in as ${data.user.fullName} (${data.user.group})`);
+    return data.user;
+  };
+
+  const logoutPortal = () => {
+    setAuthUser(null);
+    localStorage.removeItem('ems_auth_user');
+    setAuthTab('login');
+    notify('Signed out of EMS Portal', 'info');
+  };
+
+  const submitRegistrationRequest = async (payload) => {
+    const data = await apiPost('/api/auth/register-request', payload);
+    setDb((prev) => ({
+      ...prev,
+      registrationRequests: data.registrationRequests,
+    }));
+    notify('Registration request sent! Waiting for Admin approval to activate your account.');
+    return data.request;
+  };
+
+  const approveRegistrationRequest = async (id, overrides = {}) => {
+    const data = await apiPost(`/api/auth/registration-requests/${id}/approve`, {
+      actorRole: activeRole,
+      approvedBy: `${authUser?.fullName} (${activeRole})`,
+      ...overrides,
+    });
+    setDb((prev) => ({
+      ...prev,
+      users: data.users,
+      registrationRequests: data.registrationRequests,
+      authorizations: data.authorizations || prev.authorizations,
+    }));
+    notify(`Approved & added ${data.approvedUser.fullName} as ${data.approvedUser.group}!`);
+    return data.approvedUser;
+  };
+
+  const rejectRegistrationRequest = async (id, rejectionReason) => {
+    const data = await apiPost(`/api/auth/registration-requests/${id}/reject`, {
+      actorRole: activeRole,
+      rejectedBy: `${authUser?.fullName} (${activeRole})`,
+      rejectionReason,
+    });
+    setDb((prev) => ({
+      ...prev,
+      registrationRequests: data.registrationRequests,
+    }));
+    notify('Registration request declined', 'info');
+    return data.request;
+  };
+
+  const createSystemRole = async (payload) => {
+    const data = await apiPost('/api/roles', {
+      actorRole: activeRole,
+      ...payload,
+    });
+    setDb((prev) => ({
+      ...prev,
+      userGroups: data.userGroups,
+      authorizations: data.authorizations,
+    }));
+    notify(`Role "${data.role.name}" created by Super Admin`);
+    return data.role;
+  };
+
+  const deleteSystemRole = async (id) => {
+    const res = await fetch(
+      `/api/roles/${id}?actorRole=${encodeURIComponent(activeRole || '')}`,
+      { method: 'DELETE' }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to delete role');
+    setDb((prev) => ({
+      ...prev,
+      userGroups: data.userGroups,
+      authorizations: data.authorizations,
+    }));
+    notify('Role removed by Super Admin', 'info');
+  };
 
   const defaultBranchName =
     db?.branches?.[0]?.name || 'Ashburn Main Campus (HQ)';
@@ -209,8 +306,17 @@ export function AppProvider({ children }) {
         setPublicPage,
         portalModule,
         setPortalModule,
+        authUser,
+        authTab,
+        setAuthTab,
+        loginPortal,
+        logoutPortal,
+        submitRegistrationRequest,
+        approveRegistrationRequest,
+        rejectRegistrationRequest,
+        createSystemRole,
+        deleteSystemRole,
         activeRole,
-        setActiveRole,
         activeBranch,
         setActiveBranch,
         defaultBranchName,

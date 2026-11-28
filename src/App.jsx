@@ -17,9 +17,11 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
+  LogOut,
 } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import TopUtilityBar from './components/TopUtilityBar';
+import AuthPortalScreen from './components/AuthPortalScreen';
 import PublicLayout from './components/PublicWebsite/PublicLayout';
 
 import DashboardModule from './modules/DashboardModule';
@@ -59,6 +61,8 @@ function AppShell() {
     setSurfaceMode,
     portalModule,
     setPortalModule,
+    authUser,
+    logoutPortal,
     activeRole,
     activeUser,
     toast,
@@ -134,6 +138,8 @@ function AppShell() {
 
       {surfaceMode === 'website' ? (
         <PublicLayout />
+      ) : !authUser ? (
+        <AuthPortalScreen />
       ) : (
         <div className="flex-1 flex min-h-[calc(100vh-41px)]">
           {/* ERP Sidebar */}
@@ -197,13 +203,20 @@ function AppShell() {
               })}
             </nav>
 
-            <div className="p-4 border-t border-slate-800/80">
+            <div className="p-4 border-t border-slate-800/80 space-y-2">
               <button
                 type="button"
                 onClick={() => setSurfaceMode('website')}
-                className="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition cursor-pointer"
+                className="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition cursor-pointer"
               >
                 ← Visit Public School Website
+              </button>
+              <button
+                type="button"
+                onClick={logoutPortal}
+                className="w-full py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-bold text-rose-200 flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Sign Out ({activeRole})
               </button>
             </div>
           </aside>

@@ -79,14 +79,13 @@ const NINE_ROLES = [
 ];
 
 export default function HomeView({ onNavigate }) {
-  const { db, setSurfaceMode, setActiveRole, setActiveBranch, setPortalModule, t } = useApp();
+  const { db, authUser, setAuthTab, setSurfaceMode, setActiveBranch, setPortalModule, t } = useApp();
 
   const publishedNotices = (db?.notices || []).filter((n) => n.publishedOnWebsite).slice(0, 3);
   const upcomingEvents = (db?.events || []).filter((e) => e.publishedOnWebsite).slice(0, 3);
 
-  const launchRolePortal = (roleName) => {
-    setActiveRole(roleName);
-    setPortalModule('dashboard');
+  const openPortalAuth = (mode = 'login') => {
+    setAuthTab(mode);
     setSurfaceMode('portal');
   };
 
@@ -176,19 +175,25 @@ export default function HomeView({ onNavigate }) {
                 </div>
               </div>
 
-              <div className="pt-1">
-                <div className="text-xs font-semibold text-slate-300 mb-2">Quick One-Click Role Demo:</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {['Super Admin', 'Teacher', 'Student', 'Guardian', 'Accountant', 'Front Desk'].map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => launchRolePortal(r)}
-                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-ems-primary text-xs font-medium text-slate-200 hover:text-white border border-slate-700 transition cursor-pointer"
-                    >
-                      {r} →
-                    </button>
-                  ))}
+              <div className="pt-1 space-y-2">
+                <div className="text-xs font-semibold text-slate-300">
+                  Controlled Access Governance (Super Admin Roles • Admin Approval):
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openPortalAuth('login')}
+                    className="py-2 px-3 rounded-xl bg-ems-primary hover:bg-ems-primary-hover text-xs font-bold text-white transition cursor-pointer"
+                  >
+                    {authUser ? `Open Portal (${authUser.group})` : 'Sign In to Portal →'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openPortalAuth('register')}
+                    className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white transition cursor-pointer"
+                  >
+                    Request Registration →
+                  </button>
                 </div>
               </div>
             </div>
@@ -325,13 +330,13 @@ export default function HomeView({ onNavigate }) {
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-ems-primary">
-              Role-Based Access Control
+              Super-Admin Governed Role-Based Access Control
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-              9 Dedicated User Portals
+              {db?.userGroups?.length || 9} Dedicated User Roles
             </h2>
             <p className="text-sm text-slate-500 mt-2">
-              Click any user role below to enter the ERP Portal pre-authenticated as that user type and inspect their tailored permissions.
+              Roles are created by <strong>Super Admin</strong>. Prospective users submit a Registration Request and are added once approved by <strong>Admin</strong>.
             </p>
           </div>
 
@@ -340,7 +345,9 @@ export default function HomeView({ onNavigate }) {
               <button
                 key={item.role}
                 type="button"
-                onClick={() => launchRolePortal(item.role)}
+                onClick={() =>
+                  openPortalAuth(item.role === 'Super Admin' ? 'login' : 'register')
+                }
                 className="text-left p-5 rounded-2xl border border-slate-200 hover:border-ems-primary hover:shadow-md transition bg-slate-50/60 hover:bg-white group cursor-pointer"
               >
                 <div className="flex items-center justify-between mb-2">
@@ -378,8 +385,11 @@ export default function HomeView({ onNavigate }) {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveRole('Super Admin');
-                  setPortalModule('branches');
+                  if (authUser) {
+                    setPortalModule('branches');
+                  } else {
+                    setAuthTab('login');
+                  }
                   setSurfaceMode('portal');
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer"

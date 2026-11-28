@@ -12,6 +12,7 @@ const isProd = process.env.NODE_ENV === 'production';
 const ALLOWED_COLLECTIONS = new Set([
   'branches',
   'branchTransfers',
+  'registrationRequests',
   'userGroups',
   'users',
   'classes',
@@ -118,12 +119,285 @@ async function startServer() {
     res.json(db.schoolInfo);
   });
 
-  // Update Role Authorization Matrix
+  // Update Role Authorization Matrix (Super Admin Only)
   app.put('/api/authorizations', (req, res) => {
+    const { actorRole, authorizations } = req.body;
+    if (actorRole && actorRole !== 'Super Admin') {
+      return res.status(403).json({ error: 'Only Super Admin can modify Role Authorizations' });
+    }
+    const nextMatrix = authorizations || req.body;
     const db = getDb();
-    db.authorizations = { ...db.authorizations, ...req.body };
+    db.authorizations = { ...db.authorizations, ...nextMatrix };
     saveDb(db);
     res.json(db.authorizations);
+  });
+
+  // Super Admin Exclusive: Create & Delete Roles (userGroups + authorization row)
+  app.post('/api/roles', (req, res) => {
+    const { actorRole, name, code, description, permissions } = req.body;
+    if (actorRole !== 'Super Admin') {
+      return res.status(403).json({ error: 'Only Super Admin can create system roles' });
+    }
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: 'Role name is required' });
+    }
+    const cleanName = name.trim();
+    const db = getDb();
+    if (db.userGroups.some((g) => g.name.toLowerCase() === cleanName.toLowerCase())) {
+      return res.status(400).json({ error: `Role "${cleanName}" already exists` });
+    }
+    const newRole = {
+      id: `UG-${String(db.userGroups.length + 1).padStart(2, '0')}`,
+      name: cleanName,
+      code: (code || cleanName.toUpperCase().replace(/\s+/g, '_')).trim(),
+      createdBy: 'Super Admin',
+      description: description || `Custom institutional role created by Super Admin`,
+      active: true,
+    };
+    db.userGroups.push(newRole);
+    db.authorizations[cleanName] = permissions || {
+      dashboard: true,
+      branches: false,
+      administration: false,
+      students: true,
+      employees: false,
+      attendance: true,
+      results: true,
+      accounts: false,
+      reports: true,
+      sms: false,
+      operations: true,
+      cms: false,
+    };
+    saveDb(db);
+    res.status(201).json({
+      role: newRole,
+      userGroups: db.userGroups,
+      authorizations: db.authorizations,
+    });
+  });
+
+  app.delete('/api/roles/:id', (req, res) => {
+    const { actorRole } = req.query;
+    if (actorRole && actorRole !== 'Super Admin') {
+      return res.status(403).json({ error: 'Only Super Admin can delete system roles' });
+    }
+    const db = getDb();
+    const target = db.userGroups.find((g) => g.id === req.params.id);
+    if (!target) return res.status(404).json({ error: 'Role not found' });
+    if (target.name === 'Super Admin' || target.name === 'Admin') {
+      return res.status(400).json({ error: `Core "${target.name}" role cannot be deleted` });
+    }
+    db.userGroups = db.userGroups.filter((g) => g.id !== req.params.id);
+    delete db.authorizations[target.name];
+    saveDb(db);
+    res.json({ userGroups: db.userGroups, authorizations: db.authorizations });
+  });
+
+  // Portal Authentication: Sign In (Only Active / Admin-Approved Users)
+  app.post('/api/auth/login', (req, res) => {
+    const { identifier = '', password = '' } = req.body;
+    const cleanId = identifier.trim().toLowerCase();
+    const db = getDb();
+
+    const user = db.users.find(
+      (u) =>
+        u.username?.toLowerCase() === cleanId ||
+        u.email?.toLowerCase() === cleanId
+    );
+
+    if (!user) {
+      const pendingReq = (db.registrationRequests || []).find(
+        (r) =>
+          r.username?.toLowerCase() === cleanId ||
+          r.email?.toLowerCase() === cleanId
+      );
+      if (pendingReq) {
+        if (pendingReq.status === 'Pending Approval') {
+          return res.status(403).json({
+            error:
+              'Your registration request is currently Pending Admin Approval. Once Admin approves, your account will be added and activated.',
+          });
+        }
+        if (pendingReq.status === 'Rejected') {
+          return res.status(403).json({
+            error: `Your registration request was declined (${pendingReq.rejectionReason || 'Contact Admin Office'}).`,
+          });
+        }
+      }
+      return res.status(401).json({ error: 'Invalid username/email or account not yet registered' });
+    }
+
+    if (user.status !== 'Active') {
+      return res.status(403).json({ error: `Account status is ${user.status}. Please contact Admin.` });
+    }
+
+    const expectedPass = user.password || 'password123';
+    if (password !== expectedPass) {
+      return res.status(401).json({ error: 'Incorrect password' });
+    }
+
+    user.lastLogin = nowTimestamp();
+    saveDb(db);
+    const { password: _pw, ...safeUser } = user;
+    res.json({ user: safeUser, users: db.users });
+  });
+
+  // Account Registration Request (Requires Admin Approval before adding to Users)
+  app.post('/api/auth/register-request', (req, res) => {
+    const {
+      fullName = '',
+      username = '',
+      email = '',
+      phone = '',
+      password = '',
+      requestedRole = 'Teacher',
+      preferredBranch = 'Ashburn Main Campus (HQ)',
+      referenceNote = '',
+    } = req.body;
+
+    if (!fullName.trim() || !username.trim() || !email.trim() || !password.trim()) {
+      return res.status(400).json({ error: 'Full Name, Username, Email, and Password are required' });
+    }
+    if (requestedRole === 'Super Admin') {
+      return res.status(403).json({ error: 'Super Admin role cannot be self-requested' });
+    }
+
+    const cleanUser = username.trim().toLowerCase();
+    const cleanEmail = email.trim().toLowerCase();
+    const db = getDb();
+    if (!db.registrationRequests) db.registrationRequests = [];
+
+    if (
+      db.users.some(
+        (u) =>
+          u.username?.toLowerCase() === cleanUser ||
+          u.email?.toLowerCase() === cleanEmail
+      )
+    ) {
+      return res.status(400).json({ error: 'An active user with this username or email already exists' });
+    }
+
+    if (
+      db.registrationRequests.some(
+        (r) =>
+          r.status === 'Pending Approval' &&
+          (r.username?.toLowerCase() === cleanUser || r.email?.toLowerCase() === cleanEmail)
+      )
+    ) {
+      return res.status(400).json({ error: 'A pending registration request already exists for this username or email' });
+    }
+
+    const newReq = {
+      id: `REQ-${Date.now().toString().slice(-5)}`,
+      submittedAt: nowTimestamp(),
+      fullName: fullName.trim(),
+      username: username.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      password,
+      requestedRole,
+      preferredBranch,
+      referenceNote: referenceNote.trim(),
+      status: 'Pending Approval',
+    };
+
+    db.registrationRequests.unshift(newReq);
+    saveDb(db);
+    res.status(201).json({
+      request: newReq,
+      registrationRequests: db.registrationRequests,
+    });
+  });
+
+  // Admin / Super Admin Approval -> Adds User to Active System Users!
+  app.post('/api/auth/registration-requests/:id/approve', (req, res) => {
+    const { actorRole, approvedBy = 'Admin', assignedRole, assignedBranch } = req.body;
+    if (actorRole !== 'Admin' && actorRole !== 'Super Admin') {
+      return res.status(403).json({ error: 'Only Admin or Super Admin can approve registration requests' });
+    }
+
+    const db = getDb();
+    const reqItem = (db.registrationRequests || []).find((r) => r.id === req.params.id);
+    if (!reqItem) return res.status(404).json({ error: 'Registration request not found' });
+    if (reqItem.status === 'Approved') {
+      return res.status(400).json({ error: 'This request has already been approved and added' });
+    }
+
+    const finalRole = assignedRole || reqItem.requestedRole || 'Student';
+    const finalBranch = assignedBranch || reqItem.preferredBranch || 'Ashburn Main Campus (HQ)';
+
+    reqItem.status = 'Approved';
+    reqItem.requestedRole = finalRole;
+    reqItem.preferredBranch = finalBranch;
+    reqItem.approvedBy = approvedBy;
+    reqItem.approvedAt = nowTimestamp();
+
+    const nextNum = String(db.users.length + 1).padStart(3, '0');
+    const newUser = {
+      id: `USR-${nextNum}`,
+      username: reqItem.username,
+      password: reqItem.password || 'password123',
+      fullName: reqItem.fullName,
+      email: reqItem.email,
+      phone: reqItem.phone || '',
+      group: finalRole,
+      branchName: finalBranch,
+      referenceNote: reqItem.referenceNote || '',
+      approvedBy,
+      status: 'Active',
+      lastLogin: 'Approved — Ready to Sign In',
+    };
+
+    if (!db.authorizations[finalRole]) {
+      db.authorizations[finalRole] = {
+        dashboard: true,
+        branches: false,
+        administration: false,
+        students: false,
+        employees: false,
+        attendance: true,
+        results: true,
+        accounts: false,
+        reports: false,
+        sms: false,
+        operations: true,
+        cms: false,
+      };
+    }
+
+    db.users.unshift(newUser);
+    saveDb(db);
+    res.json({
+      approvedUser: newUser,
+      request: reqItem,
+      users: db.users,
+      registrationRequests: db.registrationRequests,
+      authorizations: db.authorizations,
+    });
+  });
+
+  // Admin / Super Admin Reject Registration Request
+  app.post('/api/auth/registration-requests/:id/reject', (req, res) => {
+    const { actorRole, rejectedBy = 'Admin', rejectionReason = 'Declined during Admin verification' } = req.body;
+    if (actorRole !== 'Admin' && actorRole !== 'Super Admin') {
+      return res.status(403).json({ error: 'Only Admin or Super Admin can reject registration requests' });
+    }
+
+    const db = getDb();
+    const reqItem = (db.registrationRequests || []).find((r) => r.id === req.params.id);
+    if (!reqItem) return res.status(404).json({ error: 'Registration request not found' });
+
+    reqItem.status = 'Rejected';
+    reqItem.rejectedBy = rejectedBy;
+    reqItem.rejectionReason = rejectionReason;
+    reqItem.rejectedAt = nowTimestamp();
+    saveDb(db);
+
+    res.json({
+      request: reqItem,
+      registrationRequests: db.registrationRequests,
+    });
   });
 
   // Generic Collection CRUD
