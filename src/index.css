@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+:root {
+  --ems-primary: #3730a3;
+  --ems-primary-hover: #312e81;
+  --ems-primary-soft: #eef2ff;
+  --ems-primary-border: #c7d2fe;
+  --ems-accent: #d97706;
+  --ems-sidebar-bg: #0f172a;
+  --ems-sidebar-surface: #1e293b;
+  --ems-page-bg: #f8fafc;
+  --ems-card-bg: #ffffff;
+  --ems-text-main: #0f172a;
+  --ems-text-muted: #475569;
+  --ems-border: #e2e8f0;
+}
+
+body {
+  background-color: var(--ems-page-bg);
+  color: var(--ems-text-main);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Theme-aware utility classes */
+.bg-ems-primary {
+  background-color: var(--ems-primary);
+}
+.hover\:bg-ems-primary-hover:hover {
+  background-color: var(--ems-primary-hover);
+}
+.bg-ems-primary-soft {
+  background-color: var(--ems-primary-soft);
+}
+.text-ems-primary {
+  color: var(--ems-primary);
+}
+.border-ems-primary {
+  border-color: var(--ems-primary);
+}
+.border-ems-primary-soft {
+  border-color: var(--ems-primary-border);
+}
+.bg-ems-sidebar {
+  background-color: var(--ems-sidebar-bg);
+}
+.bg-ems-sidebar-surface {
+  background-color: var(--ems-sidebar-surface);
+}
+.bg-ems-accent {
+  background-color: var(--ems-accent);
+}
+.text-ems-accent {
+  color: var(--ems-accent);
+}
+
+/* Dark theme overrides when data-dark="true" */
+[data-dark="true"] .bg-white {
+  background-color: #1e293b !important;
+  color: #f1f5f9;
+}
+[data-dark="true"] .bg-slate-50,
+[data-dark="true"] .bg-gray-50 {
+  background-color: #0f172a !important;
+}
+[data-dark="true"] .bg-slate-100 {
+  background-color: #334155 !important;
+}
+[data-dark="true"] .text-slate-900,
+[data-dark="true"] .text-slate-800 {
+  color: #f8fafc !important;
+}
+[data-dark="true"] .text-slate-700,
+[data-dark="true"] .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+[data-dark="true"] .text-slate-500 {
+  color: #94a3b8 !important;
+}
+[data-dark="true"] .border-slate-200,
+[data-dark="true"] .border-slate-100,
+[data-dark="true"] .border-slate-300 {
+  border-color: #334155 !important;
+}
+[data-dark="true"] input,
+[data-dark="true"] select,
+[data-dark="true"] textarea {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border-color: #475569;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-area {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+}
