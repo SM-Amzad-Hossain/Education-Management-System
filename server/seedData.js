@@ -20,6 +20,76 @@ export function createSeedData() {
       currencySymbol: '$',
     },
 
+    branches: [
+      {
+        id: 'BR-01',
+        code: 'GIA-ASH-HQ',
+        name: 'Ashburn Main Campus (HQ)',
+        type: 'Main Headquarters',
+        branchHead: 'Dr. Eleanor Vance, Ph.D.',
+        phone: '+1 (703) 555-0194',
+        email: 'ashburn.hq@greenfieldacademy.edu',
+        address: '420 Heritage Academic Boulevard, Ashburn, VA 20147',
+        capacity: 600,
+        established: '1998',
+        sharedCurriculum: true,
+        status: 'Active',
+      },
+      {
+        id: 'BR-02',
+        code: 'GIA-RES-02',
+        name: 'Reston STEM & Innovation Branch',
+        type: 'Regional STEM Campus',
+        branchHead: 'Dr. Farhana Rahman, Ph.D.',
+        phone: '+1 (703) 555-0240',
+        email: 'reston@greenfieldacademy.edu',
+        address: '1180 Reston Town Center Pkwy, Reston, VA 20190',
+        capacity: 450,
+        established: '2018',
+        sharedCurriculum: true,
+        status: 'Active',
+      },
+      {
+        id: 'BR-03',
+        code: 'GIA-LEE-03',
+        name: 'Leesburg Heritage Junior Branch',
+        type: 'Junior & Middle Campus',
+        branchHead: 'Mr. Tariqul Islam',
+        phone: '+1 (703) 555-0285',
+        email: 'leesburg@greenfieldacademy.edu',
+        address: '215 King Street North, Leesburg, VA 20176',
+        capacity: 350,
+        established: '2022',
+        sharedCurriculum: true,
+        status: 'Active',
+      },
+    ],
+
+    branchTransfers: [
+      {
+        id: 'TRF-1001',
+        date: '2026-09-02',
+        entityType: 'Student',
+        entityId: 'STU-2026-003',
+        entityName: 'Ethan Lindqvist',
+        fromBranch: 'Leesburg Heritage Junior Branch',
+        toBranch: 'Reston STEM & Innovation Branch',
+        reason: 'Promoted to Senior STEM Robotics Track',
+        approvedBy: 'Super Admin',
+      },
+      {
+        id: 'TRF-1002',
+        date: '2026-10-01',
+        entityType: 'Employee',
+        entityId: 'EMP-2026-009',
+        entityName: 'Mr. David Chen',
+        fromBranch: 'Ashburn Main Campus (HQ)',
+        toBranch: 'Reston STEM & Innovation Branch',
+        reason: 'Lead new Green Chemistry & Robotics Lab',
+        approvedBy: 'Dr. Eleanor Vance',
+      },
+    ],
+
     userGroups: [
       { id: 'UG-01', name: 'Super Admin', code: 'SUPER_ADMIN', description: 'Unrestricted system configuration, authorization matrix, and full ERP governance', active: true },
       { id: 'UG-02', name: 'Admin', code: 'ADMIN', description: 'School administration, admissions, HR, academics, CMS, and operational reports', active: true },
@@ -45,15 +115,15 @@ export function createSeedData() {
     ],
 
     authorizations: {
-      'Super Admin': { dashboard: true, administration: true, students: true, employees: true, attendance: true, results: true, accounts: true, reports: true, sms: true, operations: true, cms: true },
-      'Admin': { dashboard: true, administration: true, students: true, employees: true, attendance: true, results: true, accounts: true, reports: true, sms: true, operations: true, cms: true },
-      'Teacher': { dashboard: true, administration: false, students: true, employees: false, attendance: true, results: true, accounts: false, reports: true, sms: true, operations: true, cms: false },
-      'Student': { dashboard: true, administration: false, students: false, employees: false, attendance: true, results: true, accounts: true, reports: false, sms: false, operations: true, cms: false },
-      'Front Desk': { dashboard: true, administration: false, students: true, employees: false, attendance: true, results: false, accounts: false, reports: true, sms: true, operations: true, cms: true },
-      'Staff': { dashboard: true, administration: false, students: false, employees: false, attendance: true, results: false, accounts: false, reports: false, sms: false, operations: true, cms: false },
-      'Librarian': { dashboard: true, administration: false, students: true, employees: false, attendance: false, results: false, accounts: false, reports: true, sms: false, operations: true, cms: false },
-      'Guardian': { dashboard: true, administration: false, students: false, employees: false, attendance: true, results: true, accounts: true, reports: true, sms: true, operations: true, cms: false },
-      'Accountant': { dashboard: true, administration: false, students: true, employees: true, attendance: false, results: false, accounts: true, reports: true, sms: true, operations: false, cms: false },
+      'Super Admin': { dashboard: true, branches: true, administration: true, students: true, employees: true, attendance: true, results: true, accounts: true, reports: true, sms: true, operations: true, cms: true },
+      'Admin': { dashboard: true, branches: true, administration: true, students: true, employees: true, attendance: true, results: true, accounts: true, reports: true, sms: true, operations: true, cms: true },
+      'Teacher': { dashboard: true, branches: false, administration: false, students: true, employees: false, attendance: true, results: true, accounts: false, reports: true, sms: true, operations: true, cms: false },
+      'Student': { dashboard: true, branches: false, administration: false, students: false, employees: false, attendance: true, results: true, accounts: true, reports: false, sms: false, operations: true, cms: false },
+      'Front Desk': { dashboard: true, branches: true, administration: false, students: true, employees: false, attendance: true, results: false, accounts: false, reports: true, sms: true, operations: true, cms: true },
+      'Staff': { dashboard: true, branches: false, administration: false, students: false, employees: false, attendance: true, results: false, accounts: false, reports: false, sms: false, operations: true, cms: false },
+      'Librarian': { dashboard: true, branches: false, administration: false, students: true, employees: false, attendance: false, results: false, accounts: false, reports: true, sms: false, operations: true, cms: false },
+      'Guardian': { dashboard: true, branches: false, administration: false, students: false, employees: false, attendance: true, results: true, accounts: true, reports: true, sms: true, operations: true, cms: false },
+      'Accountant': { dashboard: true, branches: true, administration: false, students: true, employees: true, attendance: false, results: false, accounts: true, reports: true, sms: true, operations: false, cms: false },
     },
 
     classes: [
@@ -245,6 +315,7 @@ export function createSeedData() {
       {
         id: 'STU-2026-003',
         rollNo: '1003',
+        branchName: 'Reston STEM & Innovation Branch',
         personal: {
           fullName: 'Ethan Lindqvist',
           dob: '2011-01-09',
@@ -347,6 +418,7 @@ export function createSeedData() {
       {
         id: 'STU-2026-005',
         rollNo: '1005',
+        branchName: 'Reston STEM & Innovation Branch',
         personal: {
           fullName: 'Rayan Al-Mansoor',
           dob: '2011-09-02',
@@ -500,6 +572,7 @@ export function createSeedData() {
       {
         id: 'STU-2026-008',
         rollNo: '801',
+        branchName: 'Leesburg Heritage Junior Branch',
         personal: {
           fullName: 'Anika Tabassum',
           dob: '2013-11-18',
@@ -643,6 +716,7 @@ export function createSeedData() {
       },
       {
         id: 'EMP-2026-003',
+        branchName: 'Leesburg Heritage Junior Branch',
         personal: {
           fullName: 'Mr. Tariqul Islam',
           category: 'Teacher',
@@ -731,6 +805,7 @@ export function createSeedData() {
       },
       {
         id: 'EMP-2026-009',
+        branchName: 'Reston STEM & Innovation Branch',
         personal: {
           fullName: 'Mr. David Chen',
           category: 'Teacher',
@@ -1065,24 +1140,24 @@ export function createSeedData() {
     ],
 
     incomes: [
-      { id: 'INC-2026-01', date: '2026-08-05', financialYear: '2026-2027', headName: 'Student Admission & Registration Fees', payer: 'Fall Cohort Admissions Batch', paymentMethod: 'Bank Transfer', voucherNo: 'RV-1001', amount: 24500, description: 'New session admission & registration collections' },
-      { id: 'INC-2026-02', date: '2026-09-07', financialYear: '2026-2027', headName: 'Monthly Tuition Fees', payer: 'September Student Tuition Batch', paymentMethod: 'Online Payment', voucherNo: 'RV-1014', amount: 38400, description: 'September 2026 tuition collection across Classes 6-10' },
-      { id: 'INC-2026-03', date: '2026-10-04', financialYear: '2026-2027', headName: 'Monthly Tuition Fees', payer: 'October Student Tuition Batch', paymentMethod: 'Online Payment', voucherNo: 'RV-1029', amount: 39150, description: 'October 2026 tuition collection' },
-      { id: 'INC-2026-04', date: '2026-10-08', financialYear: '2026-2027', headName: 'Examination & Assessment Fees', payer: 'Mid-Term Exam Candidates', paymentMethod: 'Online Payment', voucherNo: 'RV-1035', amount: 11200, description: 'Mid-Term Examination 2026 fees' },
-      { id: 'INC-2026-05', date: '2026-11-05', financialYear: '2026-2027', headName: 'Monthly Tuition Fees', payer: 'November Student Tuition Batch', paymentMethod: 'Online Payment', voucherNo: 'RV-1048', amount: 37900, description: 'November 2026 tuition fee receipts' },
-      { id: 'INC-2026-06', date: '2026-11-14', financialYear: '2026-2027', headName: 'Endowment & STEM Innovation Grants', payer: 'Virginia STEM Education Foundation', paymentMethod: 'Check / Bank', voucherNo: 'RV-1052', amount: 15000, description: 'Annual Robotics & Clean Energy Lab Grant' },
-      { id: 'INC-2026-07', date: '2026-11-22', financialYear: '2026-2027', headName: 'Library, Transport & Hall Charges', payer: 'North Hall & Campus Bus Subscribers', paymentMethod: 'Card / Online', voucherNo: 'RV-1059', amount: 6850, description: 'November residential hall & transport fees' },
+      { id: 'INC-2026-01', date: '2026-08-05', financialYear: '2026-2027', branchName: 'Ashburn Main Campus (HQ)', headName: 'Student Admission & Registration Fees', payer: 'Fall Cohort Admissions Batch', paymentMethod: 'Bank Transfer', voucherNo: 'RV-1001', amount: 24500, description: 'New session admission & registration collections' },
+      { id: 'INC-2026-02', date: '2026-09-07', financialYear: '2026-2027', branchName: 'Ashburn Main Campus (HQ)', headName: 'Monthly Tuition Fees', payer: 'September Student Tuition Batch', paymentMethod: 'Online Payment', voucherNo: 'RV-1014', amount: 38400, description: 'September 2026 tuition collection across Classes 6-10' },
+      { id: 'INC-2026-03', date: '2026-10-04', financialYear: '2026-2027', branchName: 'Reston STEM & Innovation Branch', headName: 'Monthly Tuition Fees', payer: 'October Student Tuition Batch', paymentMethod: 'Online Payment', voucherNo: 'RV-1029', amount: 39150, description: 'October 2026 tuition collection' },
+      { id: 'INC-2026-04', date: '2026-10-08', financialYear: '2026-2027', branchName: 'Leesburg Heritage Junior Branch', headName: 'Examination & Assessment Fees', payer: 'Mid-Term Exam Candidates', paymentMethod: 'Online Payment', voucherNo: 'RV-1035', amount: 11200, description: 'Mid-Term Examination 2026 fees' },
+      { id: 'INC-2026-05', date: '2026-11-05', financialYear: '2026-2027', branchName: 'Ashburn Main Campus (HQ)', headName: 'Monthly Tuition Fees', payer: 'November Student Tuition Batch', paymentMethod: 'Online Payment', voucherNo: 'RV-1048', amount: 37900, description: 'November 2026 tuition fee receipts' },
+      { id: 'INC-2026-06', date: '2026-11-14', financialYear: '2026-2027', branchName: 'Reston STEM & Innovation Branch', headName: 'Endowment & STEM Innovation Grants', payer: 'Virginia STEM Education Foundation', paymentMethod: 'Check / Bank', voucherNo: 'RV-1052', amount: 15000, description: 'Annual Robotics & Clean Energy Lab Grant' },
+      { id: 'INC-2026-07', date: '2026-11-22', financialYear: '2026-2027', branchName: 'Leesburg Heritage Junior Branch', headName: 'Library, Transport & Hall Charges', payer: 'North Hall & Campus Bus Subscribers', paymentMethod: 'Card / Online', voucherNo: 'RV-1059', amount: 6850, description: 'November residential hall & transport fees' },
     ],
 
     expenses: [
-      { id: 'EXP-2026-01', date: '2026-08-28', financialYear: '2026-2027', headName: 'Faculty & Staff Payroll', payee: 'August Staff Payroll Disbursement', paymentMethod: 'Bank Transfer', voucherNo: 'PV-2001', amount: 33750, description: 'Monthly salary disbursement for August 2026' },
-      { id: 'EXP-2026-02', date: '2026-09-28', financialYear: '2026-2027', headName: 'Faculty & Staff Payroll', payee: 'September Staff Payroll Disbursement', paymentMethod: 'Bank Transfer', voucherNo: 'PV-2012', amount: 33750, description: 'Monthly salary disbursement for September 2026' },
-      { id: 'EXP-2026-03', date: '2026-10-12', financialYear: '2026-2027', headName: 'Examination Printing & Stationery', payee: 'Precision Academic Press', paymentMethod: 'Check', voucherNo: 'PV-2019', amount: 1640, description: 'Mid-term exam booklets, OMR sheets & admit cards' },
-      { id: 'EXP-2026-04', date: '2026-10-28', financialYear: '2026-2027', headName: 'Faculty & Staff Payroll', payee: 'October Staff Payroll Disbursement', paymentMethod: 'Bank Transfer', voucherNo: 'PV-2025', amount: 33750, description: 'Monthly salary disbursement for October 2026' },
-      { id: 'EXP-2026-05', date: '2026-11-06', financialYear: '2026-2027', headName: 'Campus Utilities & Fiber Internet', payee: 'Dominion Power & MetroFiber', paymentMethod: 'Auto-Debit', voucherNo: 'PV-2031', amount: 3890, description: 'November campus electricity, heating & gigabit internet' },
-      { id: 'EXP-2026-06', date: '2026-11-15', financialYear: '2026-2027', headName: 'Science & ICT Lab Consumables', payee: 'Carolina Biological & RoboKit Supply', paymentMethod: 'Bank Transfer', voucherNo: 'PV-2038', amount: 2950, description: 'Titration glassware, sensors & lab chemicals' },
-      { id: 'EXP-2026-07', date: '2026-11-20', financialYear: '2026-2027', headName: 'Library Books & Journal Subscriptions', payee: 'Oxford & Cambridge Academic Distributors', paymentMethod: 'Card', voucherNo: 'PV-2042', amount: 1320, description: '85 new STEM & world literature reference volumes' },
-      { id: 'EXP-2026-08', date: '2026-11-25', financialYear: '2026-2027', headName: 'Campus Maintenance & Security', payee: 'Evergreen Facility Services', paymentMethod: 'Bank Transfer', voucherNo: 'PV-2046', amount: 2150, description: 'Auditorium acoustic servicing & winter HVAC inspection' },
+      { id: 'EXP-2026-01', date: '2026-08-28', financialYear: '2026-2027', branchName: 'Ashburn Main Campus (HQ)', headName: 'Faculty & Staff Payroll', payee: 'August Staff Payroll Disbursement', paymentMethod: 'Bank Transfer', voucherNo: 'PV-2001', amount: 33750, description: 'Monthly salary disbursement for August 2026' },
+      { id: 'EXP-2026-02', date: '2026-09-28', financialYear: '2026-2027', branchName: 'Reston STEM & Innovation Branch', headName: 'Faculty & Staff Payroll', payee: 'September Staff Payroll Disbursement', paymentMethod: 'Bank Transfer', voucherNo: 'PV-2012', amount: 33750, description: 'Monthly salary disbursement for September 2026' },
+      { id: 'EXP-2026-03', date: '2026-10-12', financialYear: '2026-2027', branchName: 'Leesburg Heritage Junior Branch', headName: 'Examination Printing & Stationery', payee: 'Precision Academic Press', paymentMethod: 'Check', voucherNo: 'PV-2019', amount: 1640, description: 'Mid-term exam booklets, OMR sheets & admit cards' },
+      { id: 'EXP-2026-04', date: '2026-10-28', financialYear: '2026-2027', branchName: 'Ashburn Main Campus (HQ)', headName: 'Faculty & Staff Payroll', payee: 'October Staff Payroll Disbursement', paymentMethod: 'Bank Transfer', voucherNo: 'PV-2025', amount: 33750, description: 'Monthly salary disbursement for October 2026' },
+      { id: 'EXP-2026-05', date: '2026-11-06', financialYear: '2026-2027', branchName: 'Ashburn Main Campus (HQ)', headName: 'Campus Utilities & Fiber Internet', payee: 'Dominion Power & MetroFiber', paymentMethod: 'Auto-Debit', voucherNo: 'PV-2031', amount: 3890, description: 'November campus electricity, heating & gigabit internet' },
+      { id: 'EXP-2026-06', date: '2026-11-15', financialYear: '2026-2027', branchName: 'Reston STEM & Innovation Branch', headName: 'Science & ICT Lab Consumables', payee: 'Carolina Biological & RoboKit Supply', paymentMethod: 'Bank Transfer', voucherNo: 'PV-2038', amount: 2950, description: 'Titration glassware, sensors & lab chemicals' },
+      { id: 'EXP-2026-07', date: '2026-11-20', financialYear: '2026-2027', branchName: 'Leesburg Heritage Junior Branch', headName: 'Library Books & Journal Subscriptions', payee: 'Oxford & Cambridge Academic Distributors', paymentMethod: 'Card', voucherNo: 'PV-2042', amount: 1320, description: '85 new STEM & world literature reference volumes' },
+      { id: 'EXP-2026-08', date: '2026-11-25', financialYear: '2026-2027', branchName: 'Ashburn Main Campus (HQ)', headName: 'Campus Maintenance & Security', payee: 'Evergreen Facility Services', paymentMethod: 'Bank Transfer', voucherNo: 'PV-2046', amount: 2150, description: 'Auditorium acoustic servicing & winter HVAC inspection' },
     ],
 
     bankTransactions: [

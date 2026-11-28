@@ -12,6 +12,7 @@ import {
   BookOpen,
   Globe,
   GraduationCap,
+  GitBranch,
   Menu,
   X,
   CheckCircle2,
@@ -22,6 +23,7 @@ import TopUtilityBar from './components/TopUtilityBar';
 import PublicLayout from './components/PublicWebsite/PublicLayout';
 
 import DashboardModule from './modules/DashboardModule';
+import BranchModule from './modules/BranchModule';
 import AdministrationModule from './modules/AdministrationModule';
 import StudentModule from './modules/StudentModule';
 import EmployeeModule from './modules/EmployeeModule';
@@ -35,6 +37,7 @@ import WebsiteCmsModule from './modules/WebsiteCmsModule';
 
 const PORTAL_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'branches', label: 'Multi-Branch Campuses', icon: GitBranch },
   { id: 'administration', label: 'Administration', icon: Shield },
   { id: 'students', label: 'Student Admission', icon: Users },
   { id: 'employees', label: 'Employee / Teacher / Staff', icon: Briefcase },
@@ -98,6 +101,8 @@ function AppShell() {
     switch (portalModule) {
       case 'dashboard':
         return <DashboardModule />;
+      case 'branches':
+        return <BranchModule />;
       case 'administration':
         return <AdministrationModule />;
       case 'students':

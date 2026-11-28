@@ -3,9 +3,13 @@ import { CheckCircle2, Printer, Send, FileText } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export default function AdmissionFormView() {
-  const { db, setDb, apiPost, notify } = useApp();
+  const { db, setDb, activeBranch, defaultBranchName, apiPost, notify } = useApp();
   const [submittedRef, setSubmittedRef] = useState(null);
   const [form, setForm] = useState({
+    preferredBranch:
+      activeBranch && activeBranch !== 'All'
+        ? activeBranch
+        : db?.branches?.[0]?.name || 'Ashburn Main Campus (HQ)',
     applicantName: '',
     dob: '2013-05-15',
     gender: 'Female',
@@ -97,6 +101,22 @@ export default function AdmissionFormView() {
             <FileText className="w-4 h-4" /> 1. Student Personal &amp; Academic Information
           </h3>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label className="block text-xs font-semibold text-emerald-800 mb-1">
+                Preferred School Branch / Campus *
+              </label>
+              <select
+                value={form.preferredBranch || defaultBranchName}
+                onChange={(e) => setForm({ ...form, preferredBranch: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50/40 text-sm font-semibold text-slate-900"
+              >
+                {(db?.branches || []).map((b) => (
+                  <option key={b.id} value={b.name}>
+                    {b.code} — {b.name} ({b.address})
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name of Applicant *</label>
               <input

@@ -16,6 +16,8 @@ import {
   Globe,
   Smartphone,
   Layers,
+  GitBranch,
+  MapPin,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -77,7 +79,7 @@ const NINE_ROLES = [
 ];
 
 export default function HomeView({ onNavigate }) {
-  const { db, setSurfaceMode, setActiveRole, setPortalModule, t } = useApp();
+  const { db, setSurfaceMode, setActiveRole, setActiveBranch, setPortalModule, t } = useApp();
 
   const publishedNotices = (db?.notices || []).filter((n) => n.publishedOnWebsite).slice(0, 3);
   const upcomingEvents = (db?.events || []).filter((e) => e.publishedOnWebsite).slice(0, 3);
@@ -361,6 +363,73 @@ export default function HomeView({ onNavigate }) {
 
       {/* Key Features & Key Benefits */}
       <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-16 space-y-14">
+        {/* Multi-Branch Campus Network */}
+        {(db?.branches || []).length > 0 && (
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-600">
+                  <GitBranch className="w-4 h-4" /> Unified Multi-Branch School Network
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                  One EMS Software Across {db.branches.length} Active Campuses
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveRole('Super Admin');
+                  setPortalModule('branches');
+                  setSurfaceMode('portal');
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer"
+              >
+                Manage Branches in ERP →
+              </button>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-5">
+              {db.branches.map((branch) => (
+                <div
+                  key={branch.id}
+                  className="p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between"
+                >
+                  <div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                      {branch.code} • {branch.type}
+                    </span>
+                    <h3 className="font-extrabold text-slate-900 text-base mt-2">
+                      {branch.name}
+                    </h3>
+                    <p className="text-xs text-slate-600 mt-1 font-medium">
+                      Head: {branch.branchHead}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-2 flex items-start gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                      <span>{branch.address}</span>
+                    </p>
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-500">
+                      Capacity: {branch.capacity} Seats
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveBranch(branch.name);
+                        onNavigate('admission');
+                      }}
+                      className="text-xs font-extrabold text-ems-primary hover:underline cursor-pointer"
+                    >
+                      Apply to Campus →
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div>
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-ems-primary">
