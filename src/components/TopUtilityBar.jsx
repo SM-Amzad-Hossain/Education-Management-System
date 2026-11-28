@@ -1,0 +1,261 @@
+import React, { useState } from 'react';
+import {
+  Globe,
+  Palette,
+  ShieldCheck,
+  LayoutDashboard,
+  ExternalLink,
+  Plus,
+  MessageSquare,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import Modal from './Modal';
+
+const USER_ROLES = [
+  'Super Admin',
+  'Admin',
+  'Teacher',
+  'Student',
+  'Front Desk',
+  'Staff',
+  'Librarian',
+  'Guardian',
+  'Accountant',
+];
+
+export default function TopUtilityBar() {
+  const {
+    db,
+    surfaceMode,
+    setSurfaceMode,
+    setPortalModule,
+    activeRole,
+    setActiveRole,
+    themeId,
+    setThemeId,
+    themes,
+    langCode,
+    setLangCode,
+    allLanguages,
+    addCustomLanguage,
+    t,
+    notify,
+  } = useApp();
+
+  const [showCustomLangModal, setShowCustomLangModal] = useState(false);
+  const [newLang, setNewLang] = useState({
+    code: '',
+    name: '',
+    native: '',
+    rtl: false,
+    welcome: '',
+  });
+
+  const handleRoleSwitch = (nextRole) => {
+    setActiveRole(nextRole);
+    const auth = db?.authorizations?.[nextRole] || { dashboard: true };
+    if (!auth.dashboard) {
+      const firstAllowed = Object.keys(auth).find((k) => auth[k]) || 'dashboard';
+      setPortalModule(firstAllowed);
+    } else {
+      setPortalModule('dashboard');
+    }
+    notify(`Switched active role to ${nextRole}`);
+  };
+
+  const handleCreateCustomLang = (e) => {
+    e.preventDefault();
+    if (!newLang.code.trim() || !newLang.name.trim()) return;
+    addCustomLanguage({
+      code: newLang.code.trim().toLowerCase(),
+      name: newLang.name.trim(),
+      native: newLang.native.trim() || newLang.name.trim(),
+      rtl: newLang.rtl,
+      dict: {
+        welcome: newLang.welcome.trim() || 'Education is the Backbone of a Nation',
+      },
+    });
+    setNewLang({ code: '', name: '', native: '', rtl: false, welcome: '' });
+    setShowCustomLangModal(false);
+  };
+
+  return (
+    <>
+      <div className="bg-slate-950 text-slate-200 border-b border-slate-800 text-xs no-print sticky top-0 z-40">
+        <div className="max-w-[1440px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          {/* Mode Switcher: Frontend Dynamic Website <-> Backend EMS Portal */}
+          <div className="flex items-center gap-2">
+            <div className="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-800">
+              <button
+                type="button"
+                onClick={() => setSurfaceMode('website')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md font-semibold transition cursor-pointer ${
+                  surfaceMode === 'website'
+                    ? 'bg-ems-primary text-white shadow-xs'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                {t('website', 'Frontend Website')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSurfaceMode('portal')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md font-semibold transition cursor-pointer ${
+                  surfaceMode === 'portal'
+                    ? 'bg-ems-primary text-white shadow-xs'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                {t('portal', 'ERP Software Portal')}
+              </button>
+            </div>
+
+            {db?.schoolInfo && (
+              <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-amber-400 font-medium">
+                <MessageSquare className="w-3 h-3" />
+                SMS Credits: {db.schoolInfo.smsCredits} (${db.schoolInfo.smsRatePerMsg}/SMS)
+              </span>
+            )}
+          </div>
+
+          {/* Right Controls: 9-Role Switcher, 12-Theme Selector, 33+ Language Selector */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Role Switcher */}
+            <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="text-slate-400 hidden sm:inline">Role (9 Types):</span>
+              <select
+                aria-label="Select User Role"
+                value={activeRole}
+                onChange={(e) => handleRoleSwitch(e.target.value)}
+                className="bg-slate-900 text-white font-semibold focus:outline-hidden cursor-pointer"
+              >
+                {USER_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 12 Default Themes */}
+            <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1">
+              <Palette className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <select
+                aria-label="Select Theme"
+                value={themeId}
+                onChange={(e) => setThemeId(e.target.value)}
+                className="bg-slate-900 text-white font-medium focus:outline-hidden cursor-pointer"
+              >
+                {themes.map((th) => (
+                  <option key={th.id} value={th.id}>
+                    {th.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 33+ Default Languages + Unlimited Option */}
+            <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1">
+              <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <select
+                aria-label="Select Language"
+                value={langCode}
+                onChange={(e) => setLangCode(e.target.value)}
+                className="bg-slate-900 text-white font-medium focus:outline-hidden cursor-pointer max-w-[140px]"
+              >
+                {allLanguages.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.name} ({l.native})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                title="Add Custom Language (Unlimited Options)"
+                onClick={() => setShowCustomLangModal(true)}
+                className="ml-1 p-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+              >
+                <Plus className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <Modal
+        open={showCustomLangModal}
+        onClose={() => setShowCustomLangModal(false)}
+        title="Add Unlimited Custom Language"
+        subtitle={`${allLanguages.length} languages active — add any regional or institutional dialect`}
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleCreateCustomLang} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Language Code (ISO)</label>
+            <input
+              required
+              placeholder="e.g., as, uz, am"
+              value={newLang.code}
+              onChange={(e) => setNewLang({ ...newLang, code: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Language Name (English)</label>
+            <input
+              required
+              placeholder="e.g., Assamese"
+              value={newLang.name}
+              onChange={(e) => setNewLang({ ...newLang, name: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Native Display Script</label>
+            <input
+              placeholder="e.g., অসমীয়া"
+              value={newLang.native}
+              onChange={(e) => setNewLang({ ...newLang, native: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Hero Motto Translation</label>
+            <input
+              placeholder="Education is the Backbone of a Nation"
+              value={newLang.welcome}
+              onChange={(e) => setNewLang({ ...newLang, welcome: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={newLang.rtl}
+              onChange={(e) => setNewLang({ ...newLang, rtl: e.target.checked })}
+            />
+            Right-to-Left (RTL) Script Direction
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowCustomLangModal(false)}
+              className="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-lg bg-ems-primary text-white text-sm font-semibold hover:bg-ems-primary-hover cursor-pointer"
+            >
+              Add &amp; Activate Language
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}

@@ -1,0 +1,28 @@
+{
+  "name": "education-management-system",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Comprehensive School Education Management System (EMS) with 9 Role Portals, ERP Modules, Reports, Parent SMS Service, and Integrated Dynamic School Website",
+  "main": "server/index.js",
+  "scripts": {
+    "dev": "NODE_ENV=development node server/index.js",
+    "build": "vite build",
+    "start": "NODE_ENV=production node server/index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SM-Amzad-Hossain/Education-Management-System.git"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.7",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tailwindcss": "^4.1.7",
+    "vite": "^6.3.5"
+  }
+}
