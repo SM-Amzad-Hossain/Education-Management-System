@@ -66,11 +66,22 @@ const INITIAL_STUDENT_FORM = {
 };
 
 export default function StudentModule() {
-  const { db, setDb, createRecord, deleteRecord, apiPost, notify } = useApp();
+  const {
+    db,
+    setDb,
+    activeBranch,
+    defaultBranchName,
+    matchesBranch,
+    createRecord,
+    deleteRecord,
+    apiPost,
+    notify,
+  } = useApp();
   const [subTab, setSubTab] = useState('directory');
   const [formSection, setFormSection] = useState('personal');
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('All');
+  const [selectedBranchForAdmit, setSelectedBranchForAdmit] = useState('');
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [sendSmsOnAdmit, setSendSmsOnAdmit] = useState(true);
   const [form, setForm] = useState(INITIAL_STUDENT_FORM);
@@ -78,6 +89,7 @@ export default function StudentModule() {
   if (!db) return null;
 
   const filteredStudents = db.students
+    .filter((s) => matchesBranch(s.branchName))
     .filter((s) => (classFilter === 'All' ? true : s.personal?.className === classFilter))
     .filter(
       (s) =>
@@ -103,14 +115,19 @@ export default function StudentModule() {
     const newId = `STU-2026-${nextNum}`;
     const roll = form.rollNo || `${(form.personal.className.match(/\d+/) || ['9'])[0]}${nextNum.slice(-2)}`;
 
+    const targetBranch =
+      selectedBranchForAdmit ||
+      (activeBranch !== 'All' ? activeBranch : defaultBranchName);
+
     const created = await createRecord(
       'students',
       {
         id: newId,
         rollNo: roll,
+        branchName: targetBranch,
         ...form,
       },
-      `Enrolled student ${form.personal.fullName} (${newId})`
+      `Enrolled student ${form.personal.fullName} (${newId}) at ${targetBranch}`
     );
 
     if (sendSmsOnAdmit) {
@@ -246,6 +263,9 @@ export default function StudentModule() {
                       <div className="text-slate-500">
                         {stu.personal?.gender} • DOB: {stu.personal?.dob}
                       </div>
+                      <div className="mt-1 inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                        {stu.branchName || defaultBranchName}
+                      </div>
                     </td>
                     <td className="p-3.5">
                       <span className="px-2 py-0.5 rounded-md bg-ems-primary-soft text-ems-primary font-bold">
@@ -297,6 +317,32 @@ export default function StudentModule() {
           onSubmit={handleAdmitStudent}
           className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-6"
         >
+          {/* Target School Branch Selector */}
+          <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-extrabold text-emerald-950">
+                Assign Admission to School Branch / Campus
+              </div>
+              <div className="text-[11px] text-emerald-700">
+                Uses shared academic classes, sections, and fee structure across your selected branch
+              </div>
+            </div>
+            <select
+              value={
+                selectedBranchForAdmit ||
+                (activeBranch !== 'All' ? activeBranch : defaultBranchName)
+              }
+              onChange={(e) => setSelectedBranchForAdmit(e.target.value)}
+              className="px-3.5 py-2 rounded-xl border border-emerald-300 bg-white text-xs font-bold text-slate-900"
+            >
+              {(db.branches || []).map((b) => (
+                <option key={b.id} value={b.name}>
+                  {b.code} — {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {/* 4-Section Sub-Nav */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             {[

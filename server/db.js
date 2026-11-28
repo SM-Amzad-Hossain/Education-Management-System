@@ -17,7 +17,15 @@ export function getDb() {
   if (fs.existsSync(DB_FILE)) {
     try {
       const raw = fs.readFileSync(DB_FILE, 'utf-8');
-      memoryDb = JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      const seed = createSeedData();
+      if (!parsed.branches) {
+        parsed.branches = seed.branches;
+        parsed.branchTransfers = seed.branchTransfers;
+        parsed.authorizations = seed.authorizations;
+        saveDb(parsed);
+      }
+      memoryDb = parsed;
       return memoryDb;
     } catch {
       memoryDb = createSeedData();

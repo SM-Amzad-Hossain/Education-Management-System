@@ -10,6 +10,8 @@ const PORT = Number(process.env.PORT || 3000);
 const isProd = process.env.NODE_ENV === 'production';
 
 const ALLOWED_COLLECTIONS = new Set([
+  'branches',
+  'branchTransfers',
   'userGroups',
   'users',
   'classes',
@@ -467,6 +469,7 @@ async function startServer() {
     const newStudent = {
       id: studentId,
       rollNo,
+      branchName: appRec.preferredBranch || 'Ashburn Main Campus (HQ)',
       personal: {
         fullName: appRec.applicantName,
         dob: appRec.dob,
@@ -543,6 +546,50 @@ async function startServer() {
       onlineAdmissions: db.onlineAdmissions,
       smsLogs: db.smsLogs,
       schoolInfo: db.schoolInfo,
+    });
+  });
+
+  // Inter-Branch Student or Employee Transfer
+  app.post('/api/branches/transfer', (req, res) => {
+    const { entityType, entityId, toBranch, reason = 'Administrative Campus Transfer', approvedBy = 'Super Admin' } = req.body;
+    const db = getDb();
+    if (!db.branchTransfers) db.branchTransfers = [];
+
+    let entityName = '';
+    let fromBranch = 'Ashburn Main Campus (HQ)';
+
+    if (entityType === 'Student') {
+      const stu = db.students.find((s) => s.id === entityId);
+      if (!stu) return res.status(404).json({ error: 'Student not found' });
+      fromBranch = stu.branchName || 'Ashburn Main Campus (HQ)';
+      stu.branchName = toBranch;
+      entityName = stu.personal.fullName;
+    } else {
+      const emp = db.employees.find((e) => e.id === entityId);
+      if (!emp) return res.status(404).json({ error: 'Employee not found' });
+      fromBranch = emp.branchName || 'Ashburn Main Campus (HQ)';
+      emp.branchName = toBranch;
+      entityName = emp.personal.fullName;
+    }
+
+    const log = {
+      id: `TRF-${Date.now().toString().slice(-5)}`,
+      date: todayStr(),
+      entityType,
+      entityId,
+      entityName,
+      fromBranch,
+      toBranch,
+      reason,
+      approvedBy,
+    };
+    db.branchTransfers.unshift(log);
+    saveDb(db);
+    res.json({
+      transfer: log,
+      students: db.students,
+      employees: db.employees,
+      branchTransfers: db.branchTransfers,
     });
   });
 

@@ -12,6 +12,7 @@ import {
   Landmark,
   Shield,
   RotateCcw,
+  GitBranch,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -21,6 +22,8 @@ export default function DashboardModule() {
     setDb,
     activeRole,
     activeUser,
+    activeBranch,
+    matchesBranch,
     setPortalModule,
     themes,
     themeId,
@@ -31,16 +34,22 @@ export default function DashboardModule() {
 
   if (!db) return null;
 
-  const totalStudents = db.students.length;
-  const totalEmployees = db.employees.length;
+  const scopedStudents = db.students.filter((s) => matchesBranch(s.branchName));
+  const scopedEmployees = db.employees.filter((e) => matchesBranch(e.branchName));
+  const totalStudents = scopedStudents.length;
+  const totalEmployees = scopedEmployees.length;
   const todayRecords = db.studentAttendance.filter((a) => a.date === '2026-11-28');
   const presentToday = todayRecords.filter((a) => a.status === 'Present' || a.status === 'Late').length;
   const attendanceRate = todayRecords.length
     ? Math.round((presentToday / todayRecords.length) * 100)
     : 100;
 
-  const totalIncome = db.incomes.reduce((s, i) => s + Number(i.amount || 0), 0);
-  const totalExpense = db.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const totalIncome = db.incomes
+    .filter((i) => matchesBranch(i.branchName))
+    .reduce((s, i) => s + Number(i.amount || 0), 0);
+  const totalExpense = db.expenses
+    .filter((e) => matchesBranch(e.branchName))
+    .reduce((s, e) => s + Number(e.amount || 0), 0);
   const totalDeposits = db.bankTransactions
     .filter((b) => b.type === 'Deposit')
     .reduce((s, b) => s + Number(b.amount || 0), 0);
@@ -72,8 +81,16 @@ export default function DashboardModule() {
       {/* Welcome Banner */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-ems-primary-soft text-ems-primary text-xs font-bold">
-            <Shield className="w-3.5 h-3.5" /> Active Portal: {activeRole}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ems-primary-soft text-ems-primary text-xs font-bold">
+              <Shield className="w-3.5 h-3.5" /> Active Portal: {activeRole}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+              <GitBranch className="w-3.5 h-3.5" />{' '}
+              {activeBranch === 'All'
+                ? `All ${db.branches?.length || 3} Branches (Consolidated)`
+                : activeBranch}
+            </span>
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900">
             Welcome back, {activeUser?.fullName}
@@ -84,6 +101,15 @@ export default function DashboardModule() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {auth.branches && (
+            <button
+              type="button"
+              onClick={() => setPortalModule('branches')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer"
+            >
+              <GitBranch className="w-3.5 h-3.5" /> Multi-Branch Campuses ({db.branches?.length || 3})
+            </button>
+          )}
           {activeRole === 'Super Admin' && (
             <button
               type="button"

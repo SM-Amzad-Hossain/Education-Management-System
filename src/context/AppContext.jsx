@@ -16,6 +16,9 @@ export function AppProvider({ children }) {
   // Active Role & User (Supports all 9 User Types!)
   const [activeRole, setActiveRole] = useState('Super Admin');
 
+  // Active School Branch / Campus ('All' for Consolidated HQ, or specific Branch Name)
+  const [activeBranch, setActiveBranch] = useState('All');
+
   // Theme & Language state
   const [themeId, setThemeId] = useState(() => localStorage.getItem('ems_theme') || 'royal-indigo');
   const [langCode, setLangCode] = useState(() => localStorage.getItem('ems_lang') || 'en');
@@ -167,6 +170,31 @@ export function AppProvider({ children }) {
     db?.users?.find((u) => u.group === activeRole) ||
     db?.users?.[0] || { fullName: 'Administrator', group: activeRole };
 
+  const defaultBranchName =
+    db?.branches?.[0]?.name || 'Ashburn Main Campus (HQ)';
+
+  const matchesBranch = useCallback(
+    (itemBranchName) => {
+      if (activeBranch === 'All') return true;
+      return (itemBranchName || defaultBranchName) === activeBranch;
+    },
+    [activeBranch, defaultBranchName]
+  );
+
+  const transferAcrossBranches = async (payload) => {
+    const data = await apiPost('/api/branches/transfer', payload);
+    setDb((prev) => ({
+      ...prev,
+      students: data.students,
+      employees: data.employees,
+      branchTransfers: data.branchTransfers,
+    }));
+    notify(
+      `Transferred ${data.transfer.entityName} to ${data.transfer.toBranch}`
+    );
+    return data.transfer;
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -183,6 +211,11 @@ export function AppProvider({ children }) {
         setPortalModule,
         activeRole,
         setActiveRole,
+        activeBranch,
+        setActiveBranch,
+        defaultBranchName,
+        matchesBranch,
+        transferAcrossBranches,
         activeUser,
         themeId,
         setThemeId,

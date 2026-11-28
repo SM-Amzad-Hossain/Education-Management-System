@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Plus,
   MessageSquare,
+  GitBranch,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import Modal from './Modal';
@@ -31,6 +32,8 @@ export default function TopUtilityBar() {
     setPortalModule,
     activeRole,
     setActiveRole,
+    activeBranch,
+    setActiveBranch,
     themeId,
     setThemeId,
     themes,
@@ -120,8 +123,38 @@ export default function TopUtilityBar() {
             )}
           </div>
 
-          {/* Right Controls: 9-Role Switcher, 12-Theme Selector, 33+ Language Selector */}
+          {/* Right Controls: Multi-Branch Switcher, 9-Role Switcher, 12-Theme Selector, 33+ Language Selector */}
           <div className="flex flex-wrap items-center gap-2">
+            {/* Multi-Branch / Campus Switcher */}
+            {db?.branches && (
+              <div className="flex items-center gap-1.5 bg-emerald-950/70 border border-emerald-700/60 rounded-lg px-2.5 py-1">
+                <GitBranch className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="text-emerald-300 hidden md:inline font-semibold">Branch:</span>
+                <select
+                  aria-label="Select School Branch"
+                  value={activeBranch}
+                  onChange={(e) => {
+                    setActiveBranch(e.target.value);
+                    notify(
+                      e.target.value === 'All'
+                        ? 'Viewing All Branches (Consolidated)'
+                        : `Switched active branch to ${e.target.value}`
+                    );
+                  }}
+                  className="bg-transparent text-white font-semibold focus:outline-hidden cursor-pointer max-w-[190px]"
+                >
+                  <option value="All" className="bg-slate-900 text-white">
+                    All Branches ({db.branches.length} Campuses)
+                  </option>
+                  {db.branches.map((b) => (
+                    <option key={b.id} value={b.name} className="bg-slate-900 text-white">
+                      {b.code} — {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {/* Role Switcher */}
             <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
