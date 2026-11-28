@@ -2,36 +2,27 @@ import React, { useState } from 'react';
 import {
   Globe,
   Palette,
-  ShieldCheck,
   LayoutDashboard,
   ExternalLink,
   Plus,
   MessageSquare,
   GitBranch,
+  LogIn,
+  LogOut,
+  UserPlus,
+  ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import Modal from './Modal';
-
-const USER_ROLES = [
-  'Super Admin',
-  'Admin',
-  'Teacher',
-  'Student',
-  'Front Desk',
-  'Staff',
-  'Librarian',
-  'Guardian',
-  'Accountant',
-];
 
 export default function TopUtilityBar() {
   const {
     db,
     surfaceMode,
     setSurfaceMode,
-    setPortalModule,
-    activeRole,
-    setActiveRole,
+    authUser,
+    setAuthTab,
+    logoutPortal,
     activeBranch,
     setActiveBranch,
     themeId,
@@ -54,18 +45,6 @@ export default function TopUtilityBar() {
     welcome: '',
   });
 
-  const handleRoleSwitch = (nextRole) => {
-    setActiveRole(nextRole);
-    const auth = db?.authorizations?.[nextRole] || { dashboard: true };
-    if (!auth.dashboard) {
-      const firstAllowed = Object.keys(auth).find((k) => auth[k]) || 'dashboard';
-      setPortalModule(firstAllowed);
-    } else {
-      setPortalModule('dashboard');
-    }
-    notify(`Switched active role to ${nextRole}`);
-  };
-
   const handleCreateCustomLang = (e) => {
     e.preventDefault();
     if (!newLang.code.trim() || !newLang.name.trim()) return;
@@ -86,7 +65,7 @@ export default function TopUtilityBar() {
     <>
       <div className="bg-slate-950 text-slate-200 border-b border-slate-800 text-xs no-print sticky top-0 z-40">
         <div className="max-w-[1440px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          {/* Mode Switcher: Frontend Dynamic Website <-> Backend EMS Portal */}
+          {/* Left: Mode Switcher (Frontend Dynamic Website <-> Backend EMS Portal) */}
           <div className="flex items-center gap-2">
             <div className="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-800">
               <button
@@ -115,7 +94,7 @@ export default function TopUtilityBar() {
               </button>
             </div>
 
-            {db?.schoolInfo && (
+            {authUser && db?.schoolInfo && (
               <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-amber-400 font-medium">
                 <MessageSquare className="w-3 h-3" />
                 SMS Credits: {db.schoolInfo.smsCredits} (${db.schoolInfo.smsRatePerMsg}/SMS)
@@ -123,10 +102,10 @@ export default function TopUtilityBar() {
             )}
           </div>
 
-          {/* Right Controls: Multi-Branch Switcher, 9-Role Switcher, 12-Theme Selector, 33+ Language Selector */}
+          {/* Right Controls: Branch Scope (when signed in), Theme, Language, and Authenticated Account Badge */}
           <div className="flex flex-wrap items-center gap-2">
             {/* Multi-Branch / Campus Switcher */}
-            {db?.branches && (
+            {authUser && db?.branches && (
               <div className="flex items-center gap-1.5 bg-emerald-950/70 border border-emerald-700/60 rounded-lg px-2.5 py-1">
                 <GitBranch className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span className="text-emerald-300 hidden md:inline font-semibold">Branch:</span>
@@ -141,7 +120,7 @@ export default function TopUtilityBar() {
                         : `Switched active branch to ${e.target.value}`
                     );
                   }}
-                  className="bg-transparent text-white font-semibold focus:outline-hidden cursor-pointer max-w-[190px]"
+                  className="bg-transparent text-white font-semibold focus:outline-hidden cursor-pointer max-w-[180px]"
                 >
                   <option value="All" className="bg-slate-900 text-white">
                     All Branches ({db.branches.length} Campuses)
@@ -154,24 +133,6 @@ export default function TopUtilityBar() {
                 </select>
               </div>
             )}
-
-            {/* Role Switcher */}
-            <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="text-slate-400 hidden sm:inline">Role (9 Types):</span>
-              <select
-                aria-label="Select User Role"
-                value={activeRole}
-                onChange={(e) => handleRoleSwitch(e.target.value)}
-                className="bg-slate-900 text-white font-semibold focus:outline-hidden cursor-pointer"
-              >
-                {USER_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </div>
 
             {/* 12 Default Themes */}
             <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1">
@@ -190,14 +151,14 @@ export default function TopUtilityBar() {
               </select>
             </div>
 
-            {/* 33+ Default Languages + Unlimited Option */}
+            {/* 35+ Languages + Unlimited Option */}
             <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1">
               <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
               <select
                 aria-label="Select Language"
                 value={langCode}
                 onChange={(e) => setLangCode(e.target.value)}
-                className="bg-slate-900 text-white font-medium focus:outline-hidden cursor-pointer max-w-[140px]"
+                className="bg-slate-900 text-white font-medium focus:outline-hidden cursor-pointer max-w-[135px]"
               >
                 {allLanguages.map((l) => (
                   <option key={l.code} value={l.code}>
@@ -214,6 +175,53 @@ export default function TopUtilityBar() {
                 <Plus className="w-3 h-3" />
               </button>
             </div>
+
+            {/* Authenticated User Session Status (No Top Role Switcher!) */}
+            {authUser ? (
+              <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span className="font-bold text-white truncate max-w-[130px]">
+                  {authUser.fullName}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-ems-primary text-[10px] font-extrabold text-white">
+                  {authUser.group}
+                </span>
+                <button
+                  type="button"
+                  onClick={logoutPortal}
+                  title="Sign Out"
+                  className="ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-950/80 hover:bg-rose-800 text-rose-200 font-semibold cursor-pointer"
+                >
+                  <LogOut className="w-3 h-3" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthTab('login');
+                    setSurfaceMode('portal');
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-semibold cursor-pointer"
+                >
+                  <LogIn className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Sign In</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthTab('register');
+                    setSurfaceMode('portal');
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ems-primary hover:bg-ems-primary-hover text-white font-semibold cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>Register Request</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
